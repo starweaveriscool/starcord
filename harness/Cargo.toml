@@ -1,0 +1,17 @@
+# Test-only crate: runs the packaged plugin.toml + plugin.wasm in PhoeCord's own plugin runtime
+# (pinned commit) and in a bare Wasmtime component host. Never shipped to a PhoeCord data folder.
+[package]
+name = "starcord-harness"
+version = "0.3.0"
+edition = "2024"
+publish = false
+license = "GPL-3.0-or-later"
+
+[dev-dependencies]
+phoecord-core = { git = "https://github.com/Nanda070/phoecord", rev = "bc45d021958c448f08639a0b204ac5c2ef3fdf7e" }
+phoecord-plugin-runtime = { git = "https://github.com/Nanda070/phoecord", rev = "bc45d021958c448f08639a0b204ac5c2ef3fdf7e" }
+wasmtime = { version = "38", default-features = false, features = ["component-model", "cranelift", "runtime", "std"] }
+serde_json = "1"
+toml = "1.2"
+
+[workspace]

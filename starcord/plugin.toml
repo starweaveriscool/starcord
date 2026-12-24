@@ -1,0 +1,9 @@
+id = "starcord"
+name = "Starcord"
+version = "0.3.0"
+description = "Explicit !ok text tools for outgoing messages"
+authors = ["_starweaver_"]
+layers = ["network"]
+api = 1
+events = ["rest_request:POST /channels/*/messages"]
+rights = []

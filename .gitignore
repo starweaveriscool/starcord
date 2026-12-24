@@ -1,0 +1,6 @@
+target/
+dist/
+Commands.generated.md
+Starcord-backups/
+.claude/
+.env

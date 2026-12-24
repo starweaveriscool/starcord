@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.wasm binary
+starcord/plugin.toml -text
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
