@@ -1,6 +1,28 @@
-# Starcord
+# Starcord: text formatting plugin for Discord Phoenix
 
-Starcord by `_starweaver_`. A plugin for [PhoeCord](https://github.com/Nanda070/phoecord), a third-party mod loader for Discord Phoenix. It adds 114 text commands and presets that rewrite messages starting with `!ok` as you send them. It does not run in stock Discord or in Equicord.
+Starcord by `_starweaver_`. A Rust and WebAssembly plugin for [PhoeCord](https://github.com/Nanda070/phoecord), a third-party mod loader for Discord Phoenix. Type `!ok`, a command and your text, and the message is formatted as you send it: 114 commands and presets for Markdown, lists, tables, sorting, letter case, message templates and code blocks. It does not run in stock Discord or in Equicord.
+
+| You type | Discord gets |
+|---|---|
+| `!ok kebab Blue Sky` | `blue-sky` |
+| `!ok bold hello` | `**hello**` |
+| `!ok unembed https://example.org` | `<https://example.org>` |
+
+Commands also work on several lines:
+
+~~~text
+!ok natural item10        !ok bug A|B|C
+item2
+item1
+
+becomes                   becomes
+
+item1                     **Observed** • A
+item2                     **Expected** • B
+item10                    **Steps** • C
+~~~
+
+It asks PhoeCord for no rights, stores nothing and has no telemetry. [See all 114 commands](Commands.md).
 
 **Every result is public.** Discord receives the rewritten text as a normal message. There is no private preview. If a command is misspelled or refused, your raw `!ok ...` text is posted instead. Never use it on secrets.
 
