@@ -127,6 +127,23 @@ fn goldens_change_only_the_content() {
         "!ok bug a|b|c",
         "**Observed** • a\n**Expected** • b\n**Steps** • c",
     );
+    for (input, want) in [
+        ("graphemes 👨\u{200d}👩\u{200d}👧\u{200d}👦", "1 graphemes"),
+        ("freq a\nb\na", "a • 2\nb • 1"),
+        ("tabs a\tb", "a   b"),
+        ("nfc e\u{301}", "\u{e9}"),
+        ("checklist ☑ a\n☐ b", "☐ b\n☑ a"),
+        ("embed <https://example.org>", "https://example.org"),
+        ("timestamp 1700000000", "<t:1700000000:F>"),
+    ] {
+        changes(&l, &format!("!ok {input}"), want);
+    }
+    let words = "w ".repeat(400);
+    changes(
+        &l,
+        &format!("!ok readtime {words}"),
+        "400 words • 2 min read",
+    );
 }
 
 #[test]
@@ -143,6 +160,14 @@ fn everything_else_passes_through_unchanged() {
         "!ok wrap80 hi @everyone",
         "!ok natural <@123>\n<@&456>",
         "!OK natural b\na",
+        "!ok graphemes ",
+        "!ok readtime hi @here",
+        "!ok freq  ",
+        "!ok tabs a\t@here",
+        "!ok nfc ",
+        "!ok checklist ☑ a\nb",
+        "!ok embed https://example.org",
+        "!ok timestamp soon",
     ] {
         passes(&l, "POST", SEND, &message(text));
     }
@@ -199,8 +224,27 @@ fn worst_case_input_stays_well_inside_the_host_time_budget() {
     let l = load("budget");
     let budget = WasmLimits::default().event_timeout;
     let lines = worst_case();
-    for cmd in ["natural", "table", "wrap80"] {
-        let body = message(&format!("!ok {cmd} {lines}"));
+    let checks = "☑ a\n".repeat(1300);
+    let links = "<https://a> ".repeat(650);
+    let nested = "<https://".repeat(850);
+    let flags = "🇫🇷".repeat(950);
+    let marks = "\u{301}\u{323}".repeat(1900);
+    for (cmd, text) in [
+        ("natural", &lines),
+        ("table", &lines),
+        ("wrap80", &lines),
+        ("graphemes", &flags),
+        ("graphemes", &marks),
+        ("readtime", &lines),
+        ("freq", &lines),
+        ("tabs", &"\t".repeat(7800)),
+        ("nfc", &marks),
+        ("checklist", &checks),
+        ("embed", &links),
+        ("embed", &nested),
+        ("timestamp", &"1".repeat(7800)),
+    ] {
+        let body = message(&format!("!ok {cmd} {text}"));
         let fastest = (0..20)
             .map(|_| {
                 let start = std::time::Instant::now();

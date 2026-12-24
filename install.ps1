@@ -11,10 +11,10 @@ param(
     [string]$PhoeCordPath, [string]$ConfigPath, [string]$PluginsPath
 )
 $ErrorActionPreference = 'Stop'
-$version = '0.3.0'
+$version = '0.4.0'
 $pinned = @{
-    'plugin.toml' = '1dedbf714ee7f96e6b26dec3cc1687c6263c390d7d66a019c39c8259443c1e02'
-    'plugin.wasm' = '1368c93ca6f4dd3d1bb164bedead30bf59e9affc79af9f17f1937cc26b47e2cc'
+    'plugin.toml' = '272258faffdba9846e2610b0836669da58c01f14fbfd6099292ad98dfb8ddd22'
+    'plugin.wasm' = 'e8d2c2457a4fed95384204d428ae007ff6a0f415f879ecf2a8898762c34c5d77'
 }
 $releasePage = 'https://github.com/Nanda070/phoecord/releases/latest'
 $utf8 = New-Object Text.UTF8Encoding($false, $true)

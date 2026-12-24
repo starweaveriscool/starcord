@@ -1,6 +1,6 @@
 id = "starcord"
 name = "Starcord"
-version = "0.3.0"
+version = "0.4.0"
 description = "Explicit !ok text tools for outgoing messages"
 authors = ["_starweaver_"]
 layers = ["network"]

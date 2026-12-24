@@ -1,4 +1,4 @@
-# Starcord • 114 commands
+# Starcord • 122 commands
 
 Each example shows the actual Wasmtime output before Discord renders Markdown. Replace ↵ with a line break. Use a single space after the command. Code labels are presets for the same formatter. Highlighting depends on the client. CSV joins lines without escaping. Count uses Unicode scalar values.
 
@@ -164,4 +164,42 @@ Each example shows the actual Wasmtime output before Discord renders Markdown. R
 
 ~~~~text
 114  !ok wrap80 one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen  →  one two three four five six seven eight nine ten eleven twelve thirteen fourteen↵fifteen
+~~~~
+
+## Added in 0.4.0: counting
+
+~~~~text
+115  !ok graphemes 👍🏽↵café↵👍🏽  →  8 graphemes
+116  !ok readtime 👍🏽↵café↵👍🏽  →  3 words • 1 min read
+117  !ok freq 👍🏽↵café↵👍🏽  →  👍🏽 • 2↵café • 1
+~~~~
+
+## Added in 0.4.0: tabs
+
+~~~~text
+118  !ok tabs a	b  →  a   b
+~~~~
+
+## Added in 0.4.0: accents
+
+~~~~text
+119  !ok nfc café  →  café
+~~~~
+
+## Added in 0.4.0: checklists
+
+~~~~text
+120  !ok checklist ☑ ship↵☐ test  →  ☐ test↵☑ ship
+~~~~
+
+## Added in 0.4.0: link previews
+
+~~~~text
+121  !ok embed <https://example.org>  →  https://example.org
+~~~~
+
+## Added in 0.4.0: times
+
+~~~~text
+122  !ok timestamp 1700000000  →  <t:1700000000:F>
 ~~~~

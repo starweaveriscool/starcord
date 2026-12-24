@@ -2,6 +2,25 @@
 
 Resume from here. IDs are stable: F001-F120 roadmap, E001-E374 Equicord rows, command numbers in Commands.md.
 
+## 0.4.0, 2026-12-25
+
+F004 `graphemes`, F005 `readtime`, F006 `freq`, F008 `tabs`, F009 `nfc`, F010 `checklist`, F040 `embed` and F091 `timestamp` are commands 115 to 122. The route is still POST only and `rights` is still empty.
+
+| Check | Kind | Result |
+|---|---|---|
+| New tests before the code existed | unit, loader runtime | Failed as expected |
+| Native tests | unit | 16 passed |
+| Package in PhoeCord's runtime at bc45d021 | loader runtime | 5 passed |
+| Bare Wasmtime component host | simulated host | 4 passed |
+| 114 older examples compared with 0.3.0 | simulated host | Identical output |
+| Setup tests on the packaged ZIP, with PhoeCord 1.5.9's CLI | simulated loader, real CLI | 26 passed |
+| Upgrade from the published 0.3.0, then rollback | throwaway folder | Passed |
+| Rebuild from a clean copy | build | Same plugin.wasm |
+| Discord Phoenix | live | **Not run** |
+
+- `plugin.wasm` grew from 158 KB to 329 KB, mostly Unicode tables.
+- The Unicode crates put the builder's home folder into the binary. `build.py` removes it and fails if any is left. Do not ship a plain `cargo build`.
+
 ## 0.3.0, 2026-12-25
 
 OrbitKit is now Starcord: plugin ID `starcord`, author `_starweaver_`. The 114 commands, their numbers and the `!ok` prefix are unchanged. New Windows setup with dry run, install, update, rollback, uninstall and migration from OrbitKit.
@@ -58,15 +77,4 @@ F001 `natural`, F002 `table` and F003 `wrap80` are done and runtime-tested. The 
 
 ## Next batch
 
-All are text commands that need no new rights:
-
-| ID | Acceptance check |
-|---|---|
-| F004 grapheme count | A family emoji counts as 1 |
-| F005 reading time | 400 words at a documented 200 words per minute gives 2 min |
-| F006 line frequencies | `a, b, a` gives a 2, b 1 |
-| F008 expand tabs | `a<Tab>b` puts b at column 5 with 4-column stops |
-| F009 NFC | `e` + U+0301 becomes U+00E9 |
-| F010 sort checklist | Open items come before done items, order otherwise kept |
-| F040 remove brackets | `<https://example.org>` becomes `https://example.org` |
-| F091 Unix timestamp | `1700000000` becomes `<t:1700000000:F>` |
+Not chosen. `audit/capabilities.csv` lists the remaining items as `supported, not started`. Write an acceptance check for each before coding.

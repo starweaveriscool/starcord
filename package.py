@@ -2,7 +2,7 @@
 import hashlib, pathlib, tomllib, zipfile
 
 root = pathlib.Path(__file__).parent
-files = ["Install.cmd", "install.ps1", "starcord/plugin.toml", "starcord/plugin.wasm", "README.md", "Commands.md", "LICENSE", "MIT-sdk.txt"]
+files = ["Install.cmd", "install.ps1", "starcord/plugin.toml", "starcord/plugin.wasm", "README.md", "Commands.md", "LICENSE", "MIT-sdk.txt", "LICENSES-unicode.txt"]
 version = tomllib.loads((root / "starcord/plugin.toml").read_text(encoding="utf-8"))["version"]
 installer = (root / "install.ps1").read_text(encoding="ascii")
 for name in ("plugin.toml", "plugin.wasm"):

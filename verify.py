@@ -32,7 +32,13 @@ groups=[
 ("Code fences","code rust python js ts java cpp cs go ruby bash sql html css json yaml toml ini diff xml kotlin swift lua php r scala dockerfile powershell markdown dart elixir haskell perl c","x = 42"),
 ("Added in 0.2.0","natural","item10\nitem2\nitem1"),
 ("Added in 0.2.0: tables","table","Name|Qty\na\\|b|3"),
-("Added in 0.2.0: wrapping","wrap80","one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen")]
+("Added in 0.2.0: wrapping","wrap80","one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen"),
+("Added in 0.4.0: counting","graphemes readtime freq","👍🏽\ncafé\n👍🏽"),
+("Added in 0.4.0: tabs","tabs","a\tb"),
+("Added in 0.4.0: accents","nfc","cafe\u0301"),
+("Added in 0.4.0: checklists","checklist","☑ ship\n☐ test"),
+("Added in 0.4.0: link previews","embed","<https://example.org>"),
+("Added in 0.4.0: times","timestamp","1700000000")]
 a=[]; n=0
 for group,commands,sample in groups:
  a+=['','## '+group,'','~~~~text']
@@ -49,5 +55,5 @@ open('Commands.generated.md','w',encoding='utf8',newline='\n').write('# Starcord
 assert call("wants",V("rest-request",rec(method="POST",route="/channels/123/messages")))
 assert not call("wants",V("rest-request",rec(method="PATCH",route="/channels/123/messages/345")))
 
-assert n==114
+assert n==122
 assert open('Commands.md',encoding='utf8').read()==open('Commands.generated.md',encoding='utf8').read(),'Commands.md is out of date'

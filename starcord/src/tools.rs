@@ -1,3 +1,5 @@
+use unicode_normalization::UnicodeNormalization;
+use unicode_segmentation::UnicodeSegmentation;
 const LANG: &str = "rust python js ts java cpp cs go ruby bash sql html css json yaml toml ini diff xml kotlin swift lua php r scala dockerfile powershell markdown dart elixir haskell perl c";
 pub fn render(input: &str) -> Option<String> {
     let (cmd, s) = input.strip_prefix("!ok ")?.split_once(' ')?;
@@ -97,6 +99,25 @@ pub fn render(input: &str) -> Option<String> {
         }
         "table" if !s.contains("```") => table(&lines())?,
         "wrap80" => s.lines().map(wrap80).collect::<Vec<_>>().join("\n"),
+        "graphemes" => format!("{} graphemes", s.graphemes(true).count()),
+        "readtime" => format!(
+            "{} words • {} min read",
+            words().len(),
+            words().len().div_ceil(200)
+        ),
+        "freq" => frequencies(&lines()),
+        "tabs" => expand_tabs(s),
+        "nfc" => s.nfc().collect(),
+        "checklist" => checklist(lines())?,
+        "embed" => unwrap_links(s)?,
+        "timestamp" => {
+            let seconds: i64 = s.trim().parse().ok()?;
+            // Years 1 to 9999. Milliseconds land outside, so they are refused.
+            if !(-62_135_596_800..=253_402_300_799).contains(&seconds) {
+                return None;
+            }
+            format!("<t:{seconds}:F>")
+        }
         "bold" => format!("**{s}**"),
         "italic" => format!("*{s}*"),
         "underline" => format!("__{s}__"),
@@ -274,6 +295,92 @@ fn wrap80(line: &str) -> String {
     }
     out
 }
+/// Each distinct line with its count, most common first. Ties keep the order of first appearance.
+fn frequencies(lines: &[&str]) -> String {
+    let mut counts = std::collections::BTreeMap::new();
+    for (i, line) in lines.iter().enumerate() {
+        counts.entry(*line).or_insert((0, i)).0 += 1;
+    }
+    let mut rows: Vec<(&str, (usize, usize))> = counts.into_iter().collect();
+    rows.sort_by_key(|&(_, (count, first))| (std::cmp::Reverse(count), first));
+    rows.iter()
+        .map(|(line, (count, _))| format!("{line} • {count}"))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+/// Tab stops every 4 columns. One grapheme is one column.
+fn expand_tabs(s: &str) -> String {
+    let (mut out, mut column) = (String::new(), 0);
+    for g in s.graphemes(true) {
+        match g {
+            "\t" => {
+                let pad = 4 - column % 4;
+                out.extend(std::iter::repeat_n(' ', pad));
+                column += pad;
+            }
+            _ => {
+                out.push_str(g);
+                column = if g.ends_with('\n') { 0 } else { column + 1 };
+            }
+        }
+    }
+    out
+}
+/// Open items, then done items. `None` if any line is not a checklist item.
+fn checklist(items: Vec<&str>) -> Option<String> {
+    let is_done = |line: &str| {
+        let line = line
+            .strip_prefix("- ")
+            .or_else(|| line.strip_prefix("* "))
+            .unwrap_or(line);
+        let starts = |marks: &[&str]| marks.iter().any(|m| line.starts_with(m));
+        if starts(&["☐", "[ ]"]) {
+            Some(false)
+        } else if starts(&["☑", "[x]", "[X]"]) {
+            Some(true)
+        } else {
+            None
+        }
+    };
+    let mut keyed = items
+        .into_iter()
+        .map(|line| Some((is_done(line)?, line)))
+        .collect::<Option<Vec<_>>>()?;
+    keyed.sort_by_key(|&(done, _)| done);
+    Some(
+        keyed
+            .iter()
+            .map(|&(_, line)| line)
+            .collect::<Vec<_>>()
+            .join("\n"),
+    )
+}
+/// Drops the angle brackets around http and https links. `None` if there are none.
+fn unwrap_links(s: &str) -> Option<String> {
+    let (mut out, mut rest, mut found) = (String::new(), s, false);
+    while let Some(open) = rest.find('<') {
+        out.push_str(&rest[..open]);
+        rest = &rest[open + 1..];
+        let end = rest.find(|c: char| c == '<' || c == '>' || c.is_whitespace());
+        let link = end
+            .filter(|&e| rest[e..].starts_with('>'))
+            .map(|e| &rest[..e]);
+        let web = |l: &&str| {
+            l.strip_prefix("https://")
+                .or_else(|| l.strip_prefix("http://"))
+                .is_some_and(|host| !host.is_empty())
+        };
+        if let Some(link) = link.filter(web) {
+            out.push_str(link);
+            rest = &rest[link.len() + 1..];
+            found = true;
+        } else {
+            out.push('<');
+        }
+    }
+    out.push_str(rest);
+    found.then_some(out)
+}
 #[test]
 fn checks() {
     for x in [
@@ -379,5 +486,155 @@ fn new_commands_share_the_pass_through_rules() {
         assert_eq!(ok(&format!("{cmd}   ")), None);
         assert_eq!(ok(&format!("{cmd} {}", "w ".repeat(1500))), None);
         assert_eq!(ok(&format!("{cmd} {}", "w".repeat(8000))), None);
+    }
+}
+#[cfg(test)]
+fn table_test(cmd: &str, cases: &[(&str, Option<&str>)]) {
+    for (input, want) in cases {
+        assert_eq!(ok(&format!("{cmd} {input}")).as_deref(), *want, "{input:?}");
+    }
+}
+#[test]
+fn graphemes_counts_what_a_reader_sees() {
+    table_test(
+        "graphemes",
+        &[
+            ("👨\u{200d}👩\u{200d}👧\u{200d}👦", Some("1 graphemes")),
+            ("e\u{301}a", Some("2 graphemes")),
+            ("🇫🇷🇩🇪", Some("2 graphemes")),
+            // Spaces and line breaks count; CR LF is one.
+            ("a b\r\nc", Some("5 graphemes")),
+        ],
+    );
+}
+#[test]
+fn readtime_rounds_up_at_200_words_per_minute() {
+    for (count, want) in [
+        (1, "1 words • 1 min read"),
+        (200, "200 words • 1 min read"),
+        (201, "201 words • 2 min read"),
+        (400, "400 words • 2 min read"),
+    ] {
+        assert_eq!(
+            ok(&format!("readtime {}", "w ".repeat(count))).as_deref(),
+            Some(want)
+        );
+    }
+}
+#[test]
+fn freq_lists_the_most_common_lines_first() {
+    table_test(
+        "freq",
+        &[
+            ("a\nb\na", Some("a • 2\nb • 1")),
+            // Ties keep the order of first appearance.
+            ("z\n b \n\na\nb", Some("b • 2\nz • 1\na • 1")),
+            ("A\na", Some("A • 1\na • 1")),
+        ],
+    );
+}
+#[test]
+fn tabs_expand_to_four_column_stops() {
+    table_test(
+        "tabs",
+        &[
+            ("a\tb", Some("a   b")),
+            ("abcd\te", Some("abcd    e")),
+            ("\ta\n\tb", Some("    a\n    b")),
+            ("a\tb\nabc\td", Some("a   b\nabc d")),
+            // A combining accent takes no column.
+            ("e\u{301}\tb", Some("e\u{301}   b")),
+            ("no tabs\n", Some("no tabs\n")),
+        ],
+    );
+}
+#[test]
+fn nfc_composes_accents_only() {
+    table_test(
+        "nfc",
+        &[
+            ("e\u{301}", Some("\u{e9}")),
+            ("\u{e9} ﬁ 😀", Some("\u{e9} ﬁ 😀")),
+        ],
+    );
+}
+#[test]
+fn checklist_puts_open_items_first() {
+    table_test(
+        "checklist",
+        &[
+            ("☑ a\n☐ b\n☑ c\n☐ d", Some("☐ b\n☐ d\n☑ a\n☑ c")),
+            (
+                "- [x] a\n- [ ] b\n* [X] c\n[ ] d",
+                Some("- [ ] b\n[ ] d\n- [x] a\n* [X] c"),
+            ),
+            ("☐ a\n☑ b", Some("☐ a\n☑ b")),
+            // Any other line is refused instead of being guessed at.
+            ("☑ a\nnot an item", None),
+            ("- [y] a", None),
+        ],
+    );
+}
+#[test]
+fn embed_unwraps_web_links_only() {
+    table_test(
+        "embed",
+        &[
+            ("<https://example.org>", Some("https://example.org")),
+            (
+                "see <http://a.example> and [b](<https://b.example/x>).",
+                Some("see http://a.example and [b](https://b.example/x)."),
+            ),
+            (
+                "<:wave:1> <t:5:F> <https://a.example>",
+                Some("<:wave:1> <t:5:F> https://a.example"),
+            ),
+            ("< <https://a.example>", Some("< https://a.example")),
+            // Nothing to unwrap.
+            ("https://example.org", None),
+            ("<https://a b>", None),
+            ("<https://a.example", None),
+            ("<https://>", None),
+        ],
+    );
+}
+#[test]
+fn timestamp_takes_whole_unix_seconds() {
+    table_test(
+        "timestamp",
+        &[
+            ("1700000000", Some("<t:1700000000:F>")),
+            (" 0 ", Some("<t:0:F>")),
+            ("-1", Some("<t:-1:F>")),
+            // Year 9999 is the last one accepted, so milliseconds are refused.
+            ("253402300799", Some("<t:253402300799:F>")),
+            ("253402300800", None),
+            ("1700000000000", None),
+            ("1.5", None),
+            ("now", None),
+            ("1 2", None),
+        ],
+    );
+}
+#[test]
+fn batch_two_shares_the_pass_through_rules() {
+    for (cmd, valid) in [
+        ("graphemes", "a"),
+        ("readtime", "a"),
+        ("freq", "a"),
+        ("tabs", "a"),
+        ("nfc", "a"),
+        ("checklist", "☐ a"),
+        ("embed", "<https://a.example>"),
+        ("timestamp", "5"),
+    ] {
+        assert!(ok(&format!("{cmd} {valid}")).is_some(), "{cmd}");
+        assert_eq!(ok(&format!("{cmd} {valid} @here")), None, "{cmd}");
+        assert_eq!(ok(&format!("{cmd}   ")), None, "{cmd}");
+        let long = format!("{valid}{}", " ".repeat(8000));
+        assert_eq!(ok(&format!("{cmd} {long}")), None, "{cmd}");
+    }
+    for cmd in ["tabs", "nfc"] {
+        assert_eq!(ok(&format!("{cmd} {}", "w".repeat(2001))), None);
     }
 }

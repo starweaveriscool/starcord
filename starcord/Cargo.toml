@@ -1,6 +1,6 @@
 [package]
 name = "starcord"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 publish = false
 license = "GPL-3.0-or-later"
@@ -9,6 +9,8 @@ license = "GPL-3.0-or-later"
 crate-type = ["cdylib"]
 
 [dependencies]
+unicode-normalization = { version = "0.1.26", default-features = false }
+unicode-segmentation = "1.14"
 wit-bindgen = "0.46"
 
 [workspace]
